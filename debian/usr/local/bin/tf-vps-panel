@@ -45,13 +45,17 @@ case "$ACTION" in
     logs)
         journalctl -u tf-vps-panel.service -f -n 50
         ;;
+    repair)
+        echo "Reconciling manually installed host with tf-vps-panel..."
+        /opt/tf-vps-panel/reconcile-host.sh
+        ;;
     reset-password)
         NEW_PASS="${2:-admin123}"
         python3 /opt/tf-vps-panel/server.py reset-password admin "$NEW_PASS"
         echo "Admin password has been reset to: $NEW_PASS"
         ;;
     *)
-        echo "Usage: tf-vps-panel {status|start|stop|restart|logs|reset-password [new_password]}"
+        echo "Usage: tf-vps-panel {status|start|stop|restart|logs|repair|reset-password [new_password]}"
         exit 1
         ;;
 esac

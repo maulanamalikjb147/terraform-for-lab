@@ -25,6 +25,15 @@ sudo dpkg -i tf-vps-panel_1.0.0_amd64.deb
 sudo apt-get install -f -y
 ```
 
+Jika host sebelumnya sudah disiapkan mengikuti langkah manual, instalasi paket
+akan menjalankan rekonsiliasi otomatis. VM, image, dan state yang sudah ada di
+`/data` dipertahankan; hanya komponen yang kurang atau belum aktif yang
+diselaraskan. Rekonsiliasi ulang dapat dijalankan kapan saja dengan:
+
+```bash
+sudo tf-vps-panel repair
+```
+
 ### 2. Apa yang Otomatis Dilakukan oleh Paket `.deb`?
 Ketika `dpkg -i` dijalankan di Ubuntu, script `postinst` otomatis mengeksekusi semua konfigurasi dari awal sampai siap pakai:
 1. ✅ Mengaktifkan **Nested Virtualization** di `/etc/modprobe.d/kvm.conf` (`kvm_intel` / `kvm_amd` nested=1).
