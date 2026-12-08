@@ -92,13 +92,17 @@ def bridge_vnc_websocket(handler, vnc_port: int, vnc_host: str = "127.0.0.1"):
         vnc_sock = socket.create_connection((vnc_host, vnc_port), timeout=5)
         vnc_sock.settimeout(60.0)
     except Exception as e:
+        handler.log_message("VNC backend unavailable at %s:%s: %s", vnc_host, vnc_port, e)
         handler.send_error(502, f"Failed to connect to VNC display on port {vnc_port}: {str(e)}")
+        handler.close_connection = True
         return
 
     # 2. Complete WebSocket Handshake
     accept_val = base64.b64encode(hashlib.sha1((key + WS_GUID).encode("utf-8")).digest()).decode("utf-8")
     subprotocol = handler.headers.get("Sec-WebSocket-Protocol", "").strip()
-    proto_header = f"Sec-WebSocket-Protocol: {subprotocol}\r\n" if subprotocol else "Sec-WebSocket-Protocol: binary\r\n"
+    # Only acknowledge a protocol the browser requested. Sending an unsolicited
+    # subprotocol can make browsers reject an otherwise valid WebSocket upgrade.
+    proto_header = f"Sec-WebSocket-Protocol: {subprotocol}\r\n" if subprotocol else ""
 
     response = (
         "HTTP/1.1 101 Switching Protocols\r\n"
@@ -132,6 +136,10 @@ def bridge_vnc_websocket(handler, vnc_port: int, vnc_host: str = "127.0.0.1"):
         finally:
             stop_event.set()
             try:
+                vnc_sock.shutdown(socket.SHUT_RDWR)
+            except Exception:
+                pass
+            try:
                 client_sock.close()
             except Exception:
                 pass
@@ -155,6 +163,10 @@ def bridge_vnc_websocket(handler, vnc_port: int, vnc_host: str = "127.0.0.1"):
                     break
         finally:
             stop_event.set()
+            try:
+                client_sock.shutdown(socket.SHUT_RDWR)
+            except Exception:
+                pass
             try:
                 vnc_sock.close()
             except Exception:

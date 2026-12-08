@@ -366,8 +366,8 @@ def run_server(host="0.0.0.0", port=8080):
     server_address = (host, port)
     httpd = ThreadedHTTPServer(server_address, DashboardHandler)
     print(f"==================================================")
-    print(f"🚀 CloudLab VPS Hypervisor Dashboard running on:")
-    print(f"👉 http://{host}:{port}/")
+    print("CloudLab VPS Hypervisor Dashboard running on:")
+    print(f"http://{host}:{port}/")
     print(f"Default admin login: admin / admin123")
     print(f"==================================================")
     try:

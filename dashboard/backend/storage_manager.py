@@ -123,7 +123,7 @@ def customize_image_async(params: dict) -> dict:
             refresh_pool("isos")
             job["status"] = "completed"
             job["finished_at"] = time.time()
-            log(f"✓ Image '{target_filename}' customized and baked successfully! Ready to deploy.")
+            log(f"Image '{target_filename}' customized and baked successfully. Ready to deploy.")
         except Exception as e:
             job["status"] = "failed"
             job["finished_at"] = time.time()

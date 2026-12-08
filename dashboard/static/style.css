@@ -225,6 +225,40 @@ input:focus, select:focus, textarea:focus {
   text-decoration: none;
 }
 
+.btn:focus-visible,
+.network-pill-btn:focus-visible,
+.os-card:focus-visible,
+.btn-toggle-pass:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.ui-icon {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 16px;
+  vertical-align: -3px;
+}
+
+.ui-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.icon-only {
+  width: 32px;
+  height: 32px;
+  padding: 7px;
+}
+
 .btn-primary {
   background: var(--primary);
   color: #fff;
@@ -260,6 +294,18 @@ input:focus, select:focus, textarea:focus {
 .btn-sm {
   padding: 6px 12px;
   font-size: 12px;
+}
+
+.image-distro-icon {
+  width: 28px;
+  height: 28px;
+  color: var(--primary);
+}
+
+.image-distro-icon .ui-icon,
+.image-distro-icon .ui-icon svg {
+  width: 28px;
+  height: 28px;
 }
 
 .btn-lg {
@@ -984,10 +1030,12 @@ input[type="range"] {
 }
 
 .custom-checkbox input:checked + .checkbox-box::after {
-  content: '✓';
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
+  content: '';
+  width: 8px;
+  height: 4px;
+  border-left: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  transform: rotate(-45deg) translate(1px, -1px);
 }
 
 /* Sticky Summary Card */
@@ -1110,12 +1158,29 @@ input[type="range"] {
   gap: 10px;
 }
 
+.modal-title-icon {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  color: var(--primary);
+}
+
+.modal-title-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
 .btn-close {
   background: transparent;
   border: none;
   color: var(--text-muted);
   font-size: 18px;
   cursor: pointer;
+}
+
+.btn-close:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .terminal-window {

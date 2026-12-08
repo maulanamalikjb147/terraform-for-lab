@@ -371,7 +371,7 @@ def create_vm_snapshot_async(name: str, params: dict) -> dict:
 
             job["status"] = "completed"
             job["finished_at"] = time.time()
-            log(f"✓ Snapshot template '{raw_snap_name}' created in /data/isos! You can now deploy new VMs with it.")
+            log(f"Snapshot template '{raw_snap_name}' created in /data/isos. You can now deploy new VMs with it.")
         except Exception as e:
             job["status"] = "failed"
             job["finished_at"] = time.time()
@@ -519,7 +519,7 @@ def sparsify_vm_disk_async(name: str, params: dict) -> dict:
 
             job["status"] = "completed"
             job["finished_at"] = time.time()
-            log(f"✓ Sparsify process completed for '{name}'. Storage reclaimed: {job['reclaimed_mb']} MB!")
+            log(f"Sparsify process completed for '{name}'. Storage reclaimed: {job['reclaimed_mb']} MB.")
         except Exception as e:
             job["status"] = "failed"
             job["finished_at"] = time.time()

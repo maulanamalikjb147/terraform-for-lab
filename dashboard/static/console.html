@@ -39,7 +39,7 @@
     .brand-icon {
       width: 28px;
       height: 28px;
-      background: linear-gradient(135deg, #2563EB, #7C3AED);
+      background: #3155d9;
       border-radius: 6px;
       display: flex;
       align-items: center;
@@ -111,6 +111,18 @@
       background: #374151;
       border-color: rgba(255, 255, 255, 0.2);
     }
+    .btn:focus-visible {
+      outline: 2px solid #93c5fd;
+      outline-offset: 2px;
+    }
+    .btn-icon {
+      width: 16px;
+      height: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-icon svg { width: 15px; height: 15px; }
     .btn-primary {
       background: #2563EB;
       border-color: #3B82F6;
@@ -170,7 +182,7 @@
       <div>
         <span class="vm-title" id="vm-name-label">Instance Console</span>
       </div>
-      <div class="status-badge connecting" id="status-pill">
+      <div class="status-badge connecting" id="status-pill" role="status" aria-live="polite">
         <span class="dot pulse"></span>
         <span id="status-text">Connecting...</span>
       </div>
@@ -178,16 +190,20 @@
 
     <div class="header-actions">
       <button class="btn" onclick="sendCad()" title="Send Ctrl+Alt+Delete">
-        ⌨️ Ctrl+Alt+Del
+        <span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M7 9h2m3 0h2m3 0h0M7 13h2m3 0h2m3 0h0M8 17h8"/></svg></span>
+        Ctrl+Alt+Del
       </button>
       <button class="btn" onclick="toggleScaling()" id="btn-scale">
-        🔍 Scale: Fit
+        <span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3m13 5h3a2 2 0 0 0 2-2v-3"/></svg></span>
+        <span id="scale-label">Scale: Fit</span>
       </button>
       <button class="btn" onclick="toggleFullscreen()">
-        ⛶ Fullscreen
+        <span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3m13 5h3a2 2 0 0 0 2-2v-3"/></svg></span>
+        Fullscreen
       </button>
       <button class="btn" onclick="reconnect()">
-        🔄 Reconnect
+        <span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11a8.1 8.1 0 0 0-14.8-3L3 11m0 0V5m0 6h6M4 13a8.1 8.1 0 0 0 14.8 3L21 13m0 0v6m0-6h-6"/></svg></span>
+        Reconnect
       </button>
     </div>
   </header>
@@ -195,7 +211,7 @@
   <main id="screen-container">
     <div id="screen"></div>
 
-    <div class="overlay-message" id="overlay-msg">
+    <div class="overlay-message" id="overlay-msg" role="alert" aria-live="assertive">
       <h3 id="overlay-title">Disconnected</h3>
       <p id="overlay-desc">The VNC console connection was closed.</p>
       <button class="btn btn-primary" onclick="reconnect()">Reconnect Console</button>
@@ -207,6 +223,8 @@
 
     let rfb = null;
     let isScaling = true;
+    let connectionTimer = null;
+    let connectionState = 'idle';
 
     const params = new URLSearchParams(window.location.search);
     const vmName = params.get('vm') || 'VM';
@@ -217,6 +235,7 @@
     document.title = `Console: ${vmName} - CloudLab VPS`;
 
     function updateStatus(state, text) {
+      connectionState = state;
       const pill = document.getElementById('status-pill');
       const textEl = document.getElementById('status-text');
       pill.className = `status-badge ${state}`;
@@ -230,9 +249,28 @@
       }
     }
 
+    function showConnectionError(title, description) {
+      clearTimeout(connectionTimer);
+      updateStatus('disconnected', 'Connection failed');
+      document.getElementById('overlay-title').textContent = title;
+      document.getElementById('overlay-desc').textContent = description;
+      document.getElementById('overlay-msg').style.display = 'block';
+    }
+
     function connect() {
       document.getElementById('overlay-msg').style.display = 'none';
       updateStatus('connecting', 'Connecting...');
+
+      clearTimeout(connectionTimer);
+      connectionTimer = setTimeout(() => {
+        if (connectionState === 'connecting') {
+          try { if (rfb) rfb.disconnect(); } catch (e) {}
+          showConnectionError(
+            'Connection timed out',
+            `VNC did not respond on port ${vncPort}. Confirm that the VM is running and its VNC display is available.`
+          );
+        }
+      }, 8000);
 
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       const wsUrl = `${protocol}//${window.location.host}/api/vnc/ws?port=${encodeURIComponent(vncPort)}&token=${encodeURIComponent(token)}`;
@@ -248,34 +286,34 @@
         rfb.resizeSession = false;
 
         rfb.addEventListener('connect', () => {
+          clearTimeout(connectionTimer);
           console.log('VNC Connected successfully!');
           updateStatus('connected', 'Connected');
           document.getElementById('overlay-msg').style.display = 'none';
         });
 
         rfb.addEventListener('disconnect', (e) => {
+          clearTimeout(connectionTimer);
           console.warn('VNC Disconnected:', e);
-          updateStatus('disconnected', 'Disconnected');
-          const overlay = document.getElementById('overlay-msg');
-          overlay.style.display = 'block';
-          if (!e.detail.clean) {
-            document.getElementById('overlay-desc').textContent = 'Koneksi terputus. Pastikan VM sedang running dan port VNC aktif.';
+          const clean = Boolean(e && e.detail && e.detail.clean);
+          if (!clean) {
+            showConnectionError('VNC disconnected', 'The VM console closed unexpectedly. Confirm that the VM is running, then try reconnecting.');
           } else {
-            document.getElementById('overlay-desc').textContent = 'Console session closed.';
+            showConnectionError('Console closed', 'The VNC console session has ended.');
           }
         });
 
         rfb.addEventListener('securityfailure', (e) => {
           console.error('VNC Security Failure:', e);
-          updateStatus('disconnected', 'Security Failure');
-          document.getElementById('overlay-desc').textContent = 'VNC authentication failed.';
-          document.getElementById('overlay-msg').style.display = 'block';
+          showConnectionError('VNC authentication failed', 'The VNC server rejected the console handshake. Check the VM display configuration.');
+        });
+
+        rfb.addEventListener('credentialsrequired', () => {
+          showConnectionError('VNC credentials required', 'This VNC display requires credentials that this console does not have.');
         });
       } catch (err) {
         console.error('Error initializing RFB:', err);
-        updateStatus('disconnected', 'Error');
-        document.getElementById('overlay-desc').textContent = err.message;
-        document.getElementById('overlay-msg').style.display = 'block';
+        showConnectionError('Console could not start', err.message || 'The VNC client could not be initialized.');
       }
     }
 
@@ -290,7 +328,7 @@
       if (rfb) {
         rfb.scaleViewport = isScaling;
       }
-      document.getElementById('btn-scale').textContent = isScaling ? '🔍 Scale: Fit' : '🔍 Scale: 100%';
+      document.getElementById('scale-label').textContent = isScaling ? 'Scale: Fit' : 'Scale: 100%';
     };
 
     window.toggleFullscreen = function() {
@@ -310,6 +348,10 @@
 
     // Auto connect on load
     connect();
+    window.addEventListener('beforeunload', () => {
+      clearTimeout(connectionTimer);
+      try { if (rfb) rfb.disconnect(); } catch (e) {}
+    });
   </script>
 </body>
 </html>

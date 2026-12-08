@@ -19,6 +19,28 @@ let STATE = {
   selectedOs: 'ubuntu-jammy.img'
 };
 
+const UI_ICONS = {
+  check: '<path d="m5 12 4 4L19 6"/>',
+  minus: '<path d="M5 12h14"/>',
+  linux: '<path d="M12 4c-3 0-5 2.5-5 5.5 0 1.8.8 2.8 1.4 3.6-.9.5-1.9 1.3-2.4 2.4-.4.9.2 1.5 1.1 1.5h9.8c.9 0 1.5-.6 1.1-1.5-.5-1.1-1.5-1.9-2.4-2.4.6-.8 1.4-1.8 1.4-3.6C17 6.5 15 4 12 4Z"/><path d="M9 18v2m6-2v2M9.5 9h.01M14.5 9h.01"/>',
+  copy: '<rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  console: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3m5 0h5"/>',
+  reboot: '<path d="M20 11a8.1 8.1 0 0 0-14.8-3L3 11m0 0V5m0 6h6M4 13a8.1 8.1 0 0 0 14.8 3L21 13m0 0v6m0-6h-6"/>',
+  power: '<path d="M12 3v9m-5.7-6a8 8 0 1 0 11.4 0"/>',
+  camera: '<path d="M4 7h3l1.5-2h7L17 7h3v11H4V7Z"/><circle cx="12" cy="12.5" r="3"/>',
+  shrink: '<path d="m9 3-6 6m0-6 6 6M15 21l6-6m0 6-6-6M3 15l6 6m-6 0 6-6M21 9l-6-6m6 0-6 6"/>',
+  trash: '<path d="M4 7h16m-10 4v6m4-6v6M9 7V4h6v3m-9 0 1 13h10l1-13"/>',
+  tool: '<path d="m14.7 6.3 3-3a4 4 0 0 0-5.5 5.5L5 16a2.8 2.8 0 1 0 3 3l7.2-7.2a4 4 0 0 0 5.5-5.5l-3 3-3-3Z"/>',
+  download: '<path d="M12 3v12m0 0 4-4m-4 4-4-4M4 20h16"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
+  warning: '<path d="m12 4 9 16H3L12 4Z"/><path d="M12 10v4m0 3h.01"/>'
+};
+
+function iconMarkup(name, label = '') {
+  const path = UI_ICONS[name] || UI_ICONS.info;
+  return `<span class="ui-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${path}</svg></span>${label}`;
+}
+
 // ==================== AUTHENTICATION ====================
 
 async function apiRequest(endpoint, options = {}) {
@@ -278,10 +300,10 @@ function renderSystemStats(data) {
     diagBody.innerHTML = `
       <tr><td>Host Node Name</td><td><code>${kvm.hostname}</code></td></tr>
       <tr><td>CPU Architecture</td><td><strong>${kvm.arch}</strong></td></tr>
-      <tr><td>KVM Hardware Acceleration</td><td><span class="text-success">${kvm.kvm_available ? '✓ /dev/kvm Available' : '✗ Emulated'}</span></td></tr>
-      <tr><td>Nested Virtualization</td><td><span class="text-success">${kvm.nested_virtualization ? '✓ Active (nested=1)' : '○ Standalone'}</span></td></tr>
-      <tr><td>Libvirt Daemon (libvirtd)</td><td><span class="${kvm.libvirtd_active ? 'text-success' : 'text-danger'}">${kvm.libvirtd_active ? '✓ Systemd Service Active' : '✗ Service Stopped'}</span></td></tr>
-      <tr><td>Virtual Bridge (virbr10)</td><td><span class="${kvm.bridge_active ? 'text-success' : 'text-warning'}">${kvm.bridge_active ? '✓ Bridge virbr10 Up' : '○ Standby'}</span></td></tr>
+      <tr><td>KVM Hardware Acceleration</td><td><span class="${kvm.kvm_available ? 'text-success' : 'text-warning'}">${kvm.kvm_available ? iconMarkup('check') + '/dev/kvm Available' : iconMarkup('warning') + 'Emulated'}</span></td></tr>
+      <tr><td>Nested Virtualization</td><td><span class="${kvm.nested_virtualization ? 'text-success' : 'text-warning'}">${kvm.nested_virtualization ? iconMarkup('check') + 'Active (nested=1)' : iconMarkup('minus') + 'Standalone'}</span></td></tr>
+      <tr><td>Libvirt Daemon (libvirtd)</td><td><span class="${kvm.libvirtd_active ? 'text-success' : 'text-danger'}">${kvm.libvirtd_active ? iconMarkup('check') + 'Systemd Service Active' : iconMarkup('warning') + 'Service Stopped'}</span></td></tr>
+      <tr><td>Virtual Bridge (virbr10)</td><td><span class="${kvm.bridge_active ? 'text-success' : 'text-warning'}">${kvm.bridge_active ? iconMarkup('check') + 'Bridge virbr10 Up' : iconMarkup('minus') + 'Standby'}</span></td></tr>
       <tr><td>VM Storage Path</td><td><code>/data/vms</code></td></tr>
       <tr><td>ISOs / Cloud Image Path</td><td><code>/data/isos</code></td></tr>
     `;
@@ -330,7 +352,7 @@ function renderInstances(instances) {
   tbody.innerHTML = instances.map(inst => {
     const isRunning = inst.state === 'running';
     const statusClass = isRunning ? 'status-running' : 'status-stopped';
-    const statusDot = isRunning ? '🟢' : '🔴';
+    const statusDot = isRunning ? iconMarkup('check') : iconMarkup('minus');
     const ip = inst.ip || (isRunning ? 'Static / No Agent' : 'Offline');
     const ramGb = (inst.memory_mb / 1024).toFixed(1);
     const vncPort = inst.vnc_port || 5900;
@@ -340,7 +362,7 @@ function renderInstances(instances) {
         <td>
           <div style="display: flex; align-items: center; gap: 10px;">
             <div style="width: 32px; height: 32px; background: rgba(59, 130, 246, 0.15); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #60A5FA;">
-              🐧
+              ${iconMarkup('linux')}
             </div>
             <div>
               <strong class="font-mono" style="font-size: 14px;">${inst.name}</strong>
@@ -357,7 +379,7 @@ function renderInstances(instances) {
         <td>
           <div style="display: flex; align-items: center; gap: 8px;">
             <code class="font-mono">${ip}</code>
-            ${inst.ip ? `<button class="btn btn-outline btn-sm" style="padding: 2px 6px;" onclick="copyToClipboard('${ip}')" title="Copy IP">📋</button>` : ''}
+            ${inst.ip ? `<button class="btn btn-outline btn-sm icon-only" onclick="copyToClipboard('${ip}')" title="Copy IP" aria-label="Copy IP">${iconMarkup('copy')}</button>` : ''}
           </div>
         </td>
         <td>
@@ -366,21 +388,21 @@ function renderInstances(instances) {
         </td>
         <td>
           <button class="btn btn-outline btn-sm" onclick="openConsoleModal('${inst.name}', '${ip}', ${vncPort})">
-            🖥️ VNC (${vncPort})
+            ${iconMarkup('console')} VNC (${vncPort})
           </button>
         </td>
         <td>
           <div class="action-btn-group">
             ${isRunning ? `
               <button class="btn btn-outline btn-sm" onclick="stopInstance('${inst.name}')" title="Graceful ACPI Shutdown">⏹ Stop</button>
-              <button class="btn btn-outline btn-sm" onclick="rebootInstance('${inst.name}')" title="Reboot">🔄</button>
-              <button class="btn btn-outline btn-sm text-warning" onclick="forceStopInstance('${inst.name}')" title="Force Power Off">⚡ Kill</button>
+              <button class="btn btn-outline btn-sm icon-only" onclick="rebootInstance('${inst.name}')" title="Reboot" aria-label="Reboot">${iconMarkup('reboot')}</button>
+              <button class="btn btn-outline btn-sm text-warning" onclick="forceStopInstance('${inst.name}')" title="Force Power Off">${iconMarkup('power')} Kill</button>
             ` : `
               <button class="btn btn-primary btn-sm" onclick="startInstance('${inst.name}')" title="Power On">▶ Start</button>
             `}
-            <button class="btn btn-outline btn-sm" onclick="openSnapshotModal('${inst.name}')" title="Create Snapshot & Template Image">📸 Snapshot</button>
-            <button class="btn btn-outline btn-sm" onclick="openSparsifyModal('${inst.name}')" title="Sparsify & Shrink Disk (virt-sparsify)">🗜️ Shrink</button>
-            <button class="btn btn-outline btn-sm text-danger" onclick="confirmDeleteInstance('${inst.name}')" title="Destroy Instance">🗑</button>
+            <button class="btn btn-outline btn-sm" onclick="openSnapshotModal('${inst.name}')" title="Create Snapshot & Template Image">${iconMarkup('camera')} Snapshot</button>
+            <button class="btn btn-outline btn-sm" onclick="openSparsifyModal('${inst.name}')" title="Sparsify & Shrink Disk (virt-sparsify)">${iconMarkup('shrink')} Shrink</button>
+            <button class="btn btn-outline btn-sm icon-only text-danger" onclick="confirmDeleteInstance('${inst.name}')" title="Destroy Instance" aria-label="Destroy Instance">${iconMarkup('trash')}</button>
           </div>
         </td>
       </tr>
@@ -613,13 +635,13 @@ function renderImagesCatalog(catalog, tasks = {}) {
   osSelector.innerHTML = catalog.map(img => {
     const isDownloaded = img.downloaded;
     const badgeClass = isDownloaded ? 'badge-ready' : 'badge-needs-dl';
-    const badgeText = isDownloaded ? '✓ Ready in Pool' : '⬇ Needs Download';
+    const badgeText = isDownloaded ? `${iconMarkup('check')} Ready in Pool` : `${iconMarkup('download')} Needs Download`;
     const isActive = STATE.selectedOs === img.filename ? 'active' : '';
 
     return `
       <div class="os-card ${isActive}" onclick="selectOs('${img.filename}', '${img.name}')">
         <span class="os-card-badge ${badgeClass}">${badgeText}</span>
-        <div style="font-size: 24px;">${img.distro === 'debian' ? '🌀' : img.distro === 'snapshot' ? '📸' : '🐧'}</div>
+        <div class="image-distro-icon">${img.distro === 'debian' ? iconMarkup('linux') : img.distro === 'snapshot' ? iconMarkup('camera') : iconMarkup('linux')}</div>
         <span class="os-card-title">${img.name}</span>
         <span class="os-card-sub">${img.filename} • ~${img.size_estimate}</span>
       </div>
@@ -633,7 +655,7 @@ function renderImagesCatalog(catalog, tasks = {}) {
 
     let actionHtml = '';
     if (isDownloaded) {
-      actionHtml = `<span class="badge" style="color: #34D399;">✓ Ready in /data/isos</span>`;
+      actionHtml = `<span class="badge" style="color: #34D399;">${iconMarkup('check')} Ready in /data/isos</span>`;
     } else if (activeTask && activeTask.status === 'downloading') {
       actionHtml = `
         <div style="width: 140px;">
@@ -646,7 +668,7 @@ function renderImagesCatalog(catalog, tasks = {}) {
     } else {
       actionHtml = `
         <button class="btn btn-outline btn-sm" onclick="downloadImage('${img.url}', '${img.filename}')">
-          ⬇ Download Image
+          ${iconMarkup('download')} Download Image
         </button>
       `;
     }
@@ -674,8 +696,8 @@ function renderImagesCatalog(catalog, tasks = {}) {
           <td>${d.local_info.size_display}</td>
           <td>${new Date(d.local_info.modified * 1000).toLocaleString()}</td>
           <td style="text-align: right; display: flex; gap: 6px; justify-content: flex-end;">
-            <button class="btn btn-outline btn-sm" onclick="openCustomizeModal('${d.filename}')">🛠️ Customize</button>
-            <button class="btn btn-outline btn-sm text-danger" onclick="deleteLocalImage('${d.filename}')">🗑 Delete</button>
+            <button class="btn btn-outline btn-sm" onclick="openCustomizeModal('${d.filename}')">${iconMarkup('tool')} Customize</button>
+            <button class="btn btn-outline btn-sm text-danger" onclick="deleteLocalImage('${d.filename}')">${iconMarkup('trash')} Delete</button>
           </td>
         </tr>
       `;
@@ -1262,8 +1284,8 @@ function showToast(message, type = 'info') {
   const toast = document.createElement('div');
   toast.className = `toast toast-${type}`;
   
-  const icon = type === 'success' ? '✓' : type === 'error' ? '✕' : type === 'warning' ? '⚠' : 'ℹ';
-  toast.innerHTML = `<strong>${icon}</strong> <span>${message}</span>`;
+  const icon = type === 'success' ? iconMarkup('check') : type === 'error' ? iconMarkup('warning') : type === 'warning' ? iconMarkup('warning') : iconMarkup('info');
+  toast.innerHTML = `${icon}<span>${message}</span>`;
   container.appendChild(toast);
 
   setTimeout(() => {
